@@ -178,8 +178,16 @@ patch("    // خطوتان لفيزياء الرمل في كل خطوة منطق
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(80, 80);", "fine-grain-resolution");
 
-patch("window.addEventListener('DOMContentLoaded', () => {\n  new SandominoGame();\n});",\n      "window.addEventListener('DOMContentLoaded', () => {\n  const game = new SandominoGame();\n  window.__nvGame = game;\n});", "global-game-reference")
-patch("        const shades = COLORS[colorKey].sand;",\n      "        if (colorKey === '__wall') continue;\n        const shades = COLORS[colorKey].sand;", "wall-render")
+patch("""window.addEventListener('DOMContentLoaded', () => {
+  new SandominoGame();
+});""",
+      """window.addEventListener('DOMContentLoaded', () => {
+  const game = new SandominoGame();
+  window.__nvGame = game;
+});""", "global-game-reference")
+patch("        const shades = COLORS[colorKey].sand;",
+      """        if (colorKey === '__wall') continue;
+        const shades = COLORS[colorKey].sand;""", "wall-render")
 
 path.write_text(s, encoding="utf-8")
 
