@@ -23,11 +23,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract latest zip
+      - name: Extract latest zip and locate site root
         run: |
-          mkdir -p _site
+          mkdir -p _unpacked _site
           LATEST_ZIP=$(ls -t *.zip | head -n 1)
-          unzip -o "$LATEST_ZIP" -d _site
+          test -n "$LATEST_ZIP"
+          unzip -o "$LATEST_ZIP" -d _unpacked
+          INDEX_PATH=$(find _unpacked -type f -name index.html -print -quit)
+          if [ -z "$INDEX_PATH" ]; then
+            echo "ERROR: index.html not found inside $LATEST_ZIP"
+            find _unpacked -maxdepth 4 -type f
+            exit 1
+          fi
+          SITE_DIR=$(dirname "$INDEX_PATH")
+          cp -a "$SITE_DIR"/. _site/
+          touch _site/.nojekyll
+          echo "Publishing files from: $SITE_DIR"
+          ls -la _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
