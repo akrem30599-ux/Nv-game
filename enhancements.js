@@ -68,6 +68,7 @@
     undoButton.addEventListener('click', () => {
       if (!undoGrid) return;
       game.sand.grid = undoGrid.map(row => row.slice());
+      game.sandDirty = true;
       undoGrid = null;
       undoButton.disabled = true;
       game.playTone(380, 0.05, 'sine', 0.04);
@@ -99,6 +100,7 @@
           }
         }
       }
+      game.sandDirty = true;
     };
 
     const onPointerDown = event => {
@@ -149,6 +151,7 @@
     const originalLoadLevel = game.loadLevel.bind(game);
     game.loadLevel = function(index, restart) {
       const result = originalLoadLevel(index, restart);
+      this.sandDirty = true;
       initialBoxCount = Math.max(1, this.boxes.length);
       undoGrid = null;
       undoButton.disabled = true;
