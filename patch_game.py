@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Patch core Sandomino gameplay bugs before deploying the site."""
 from pathlib import Path
-import re, sys
+import os, re, sys
 
 path = Path(sys.argv[1] if len(sys.argv) > 1 else "_site/game.js")
 s = path.read_text(encoding="utf-8")
@@ -129,10 +129,10 @@ if sand_path.exists():
         sand = sand.replace(old_drain, new_drain, 1)
     # Upscale the level bitmap into fine individual grains (4x4 per source cell).
     # This gives the sand the small-grain, fluid look of the supplied reference.
-    if "const grainScale = 4;" not in sand:
+    if "const grainScale = 2;" not in sand:
         old_load = "  loadFromMatrix(matrix) {\n    this.grid = matrix.map(row => [...row]);"
         new_load = """  loadFromMatrix(matrix) {
-    const grainScale = 4;
+    const grainScale = 2;
     this.grid = matrix.flatMap(row =>
       Array.from({ length: grainScale }, () =>
         row.flatMap(cell => Array(grainScale).fill(cell))
@@ -171,10 +171,23 @@ patch("      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();",
       "stream-fade-end")
 
 patch("    // خطوتان لفيزياء الرمل في كل خطوة منطقية لتدفق سلس وسريع\n    for (let i = 0; i < 2; i++) {\n      this.sand.update(topRowBoxes, (box) => {",
-      "    // 8 substeps compensate for 4x finer grains and restore natural fall speed.\n    for (let i = 0; i < 8; i++) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
+      "    // 4 substeps balance 2x finer grains with smooth mobile performance.\n    for (let i = 0; i < 4; i++) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
 
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(160, 160);", "fine-grain-resolution");
 
 path.write_text(s, encoding="utf-8")
+
+# Bust browser cache for all game scripts on each deployment; mobile browsers
+# otherwise keep the old 40x40 simulation after Pages publishes updated files.
+index_path = path.with_name("index.html")
+if index_path.exists():
+    html = index_path.read_text(encoding="utf-8")
+    version = os.environ.get("GITHUB_SHA", "dev")[:10]
+    html = re.sub(
+        r'src="(levels.js|sand.js|game.js)(?:\\?[^"]*)?"',
+        lambda m: 'src="' + m.group(1) + '?v=' + version + '"',
+        html
+    )
+    index_path.write_text(html, encoding="utf-8")
 print("Patched " + str(path))
