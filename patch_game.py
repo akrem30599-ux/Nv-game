@@ -185,7 +185,7 @@ if index_path.exists():
     html = index_path.read_text(encoding="utf-8")
     version = os.environ.get("GITHUB_SHA", "dev")[:10]
     html = re.sub(
-        r'src="(levels.js|sand.js|game.js)(?:\\?[^"]*)?"',
+        r'src="(levels.js|sand.js|game.js)(?:\?[^"]*)?"',
         lambda m: 'src="' + m.group(1) + '?v=' + version + '"',
         html
     )
