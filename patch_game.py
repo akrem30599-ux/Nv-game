@@ -179,6 +179,12 @@ patch("    // خطوتان لفيزياء الرمل في كل خطوة منطق
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(80, 80);", "fine-grain-resolution");
 
+patch("""      this.sand.update(topRowBoxes, (box) => {""",
+      """      this.sandDirty = true;
+      this.sand.update(topRowBoxes, (box) => {""", "sand-cache-dirty")
+patch("      this.sand.removeColorGrains(candidate.color, needed);",
+      "      this.sand.removeColorGrains(candidate.color, needed);\n      this.sandDirty = true;", "magnet-cache-dirty")
+
 patch("""window.addEventListener('DOMContentLoaded', () => {
   new SandominoGame();
 });""",
@@ -195,8 +201,8 @@ patch("        const shades = COLORS[colorKey].sand;",
 if "this.drawSandLayer();" not in s:
     draw_start = s.index("    // 1. خلفية صندوق الرمل العلوي")
     draw_end = s.index("    // 2. الحاجز الفاصل", draw_start)
-    s = s[:draw_start] + "    // Cached sand layer; same colors, cell dimensions and rounded tray.\\n    this.drawSandLayer();\\n\\n" + s[draw_end:]
-    draw_marker = "  draw() {\\n    const ctx = this.ctx;"
+    s = s[:draw_start] + "    // Cached sand layer; same colors, cell dimensions and rounded tray.\n    this.drawSandLayer();\n\n" + s[draw_end:]
+    draw_marker = "  draw() {\n    const ctx = this.ctx;"
     if s.count(draw_marker) != 1:
         raise SystemExit("sand-layer-cache: expected one draw() method")
     cache_method = """  drawSandLayer() {
