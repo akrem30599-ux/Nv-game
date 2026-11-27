@@ -189,6 +189,60 @@ if index_path.exists():
         lambda m: 'src="' + m.group(1) + '?v=' + version + '"',
         html
     )
+
+    # Add a compact mobile toolbar without changing the sand rendering scale.
+    if "id='sandTools'" not in html:
+        tool_css = """
+    canvas { max-height: 62dvh; }
+    .sand-tools { width: 100%; max-width: 400px; margin-top: 8px; padding: 8px;
+      border: 2px solid #c89d6c; border-radius: 14px; background: #fff8ef;
+      box-shadow: 0 3px 0 #b88956; display: flex; flex-direction: column; gap: 7px; }
+    .sand-tool-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    .sand-tool-btn { min-height: 34px; padding: 5px 9px; border: 2px solid #c89d6c;
+      border-radius: 9px; background: #f3dfc6; color: #4a3520; font: 700 12px system-ui; }
+    .sand-tool-btn.active { background: #8a5b2d; border-color: #68401d; color: #fff8ef; }
+    .sand-tool-btn:disabled { opacity: .45; }
+    .sand-tools select { max-width: 112px; min-height: 34px; padding: 4px; border: 2px solid #c89d6c;
+      border-radius: 9px; background: #fff; color: #4a3520; font-weight: 700; }
+    .brush-label { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; }
+    #sandBrushSize { width: 78px; accent-color: #8a5b2d; }
+    .sand-progress { width: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 800; }
+    .sand-progress-track { width: 100%; height: 7px; background: #ead2b5; border-radius: 99px; overflow: hidden; }
+    #levelProgressFill { height: 100%; width: 0; background: linear-gradient(90deg, #f77f00, #2ec4b6);
+      border-radius: inherit; transition: width .15s linear; }
+    @media (max-height: 680px) { canvas { max-height: 48dvh; } body { overflow-y: auto; } }
+"""
+        html = html.replace("</style>", tool_css + "\n  </style>", 1)
+        tools_html = """
+  <div id="sandTools" class="sand-tools" aria-label="أدوات الرمل">
+    <div class="sand-tool-row">
+      <button type="button" class="sand-tool-btn active" data-tool="sand" aria-pressed="true">رسم</button>
+      <button type="button" class="sand-tool-btn" data-tool="erase" aria-pressed="false">ممحاة</button>
+      <button type="button" class="sand-tool-btn" data-tool="wall" aria-pressed="false">حاجز</button>
+      <select id="sandColor" aria-label="لون الرمل">
+        <option value="orange">برتقالي</option><option value="yellow">أصفر</option>
+        <option value="blue">أزرق</option><option value="brown">بني</option><option value="purple">بنفسجي</option>
+      </select>
+      <button type="button" class="sand-tool-btn" id="sandPause" aria-pressed="false">⏸ إيقاف</button>
+      <button type="button" class="sand-tool-btn" id="sandUndo" disabled>↶ تراجع</button>
+    </div>
+    <div class="sand-tool-row">
+      <label class="brush-label" for="sandBrushSize">حجم الفرشاة <span id="sandBrushLabel">2</span>
+        <input id="sandBrushSize" type="range" min="1" max="5" value="2" />
+      </label>
+      <div class="sand-progress">
+        <span id="levelProgressText">تقدم المرحلة: 0%</span>
+        <div class="sand-progress-track"><div id="levelProgressFill" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+      </div>
+    </div>
+  </div>
+"""
+        html = html.replace("</body>", tools_html + "\n</body>", 1)
+    html = re.sub(r'src="enhancements\.js(?:\?[^"]*)?"',
+                  'src="enhancements.js?v=' + version + '"', html)
+    if "enhancements.js?v=" not in html:
+        html = html.replace("</body>", '<script src="enhancements.js?v=' + version + '"></script>\n</body>', 1)
+
     index_path.write_text(html, encoding="utf-8")
 print("Patched " + str(path))
 
@@ -220,10 +274,8 @@ if index_path.exists():
     html = index_path.read_text(encoding="utf-8")
     if not any(name + "?v=" in html for name in ("game.js", "sand.js", "levels.js")):
         raise SystemExit("Regression check: script cache-busting missing")
-print("Regression checks passed: physics, sand appearance, gameplay patches, and cache busting.")
-
-# Temporary deployment source diagnostics for integrating the game controls.
-for marker in ("new Game(", "requestAnimationFrame", "getElementById('canvas", "getElementById(\"canvas", "addEventListener('pointer", "addEventListener(\"pointer"):
-    pos = s.find(marker)
-    if pos >= 0:
-        print("SOURCE DIAGNOSTIC " + marker + ": " + repr(s[max(0,pos-180):pos+260]))
+if not path.with_name("enhancements.js").exists():
+    raise SystemExit("Regression check: enhancements.js missing")
+if index_path.exists() and "enhancements.js?v=" not in index_path.read_text(encoding="utf-8"):
+    raise SystemExit("Regression check: enhancement script not included")
+print("Regression checks passed: physics, sand appearance, gameplay patches, and controls.")
