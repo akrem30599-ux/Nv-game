@@ -170,6 +170,9 @@ patch("      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();",
       "      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();\n      ctx.restore();",
       "stream-fade-end")
 
+patch("    // خطوتان لفيزياء الرمل في كل خطوة منطقية لتدفق سلس وسريع\n    for (let i = 0; i < 2; i++) {\n      this.sand.update(topRowBoxes, (box) => {",
+      "    // 8 substeps compensate for 4x finer grains and restore natural fall speed.\n    for (let i = 0; i < 8; i++) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
+
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(160, 160);", "fine-grain-resolution");
 
