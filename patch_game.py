@@ -155,7 +155,8 @@ if sand_path.exists():
         "if (localX >= segmentWidth * 0.2 && localX <= segmentWidth * 0.8) {"
     )
     # Wall cells block grains because they are non-empty cells.
-    sand = sand.replace("      if (!color) continue;", "      if (!color || color === '__wall') continue;", 1)\n    sand_path.write_text(sand, encoding="utf-8")
+    sand = sand.replace("      if (!color) continue;", "      if (!color || color === '__wall') continue;")
+    sand_path.write_text(sand, encoding="utf-8")
 
 # Keep physics at a fixed 60 Hz regardless of device refresh rate.
 patch("    this.tickCounter = 0;\n    this.lastFrameTime = performance.now();",
@@ -195,7 +196,7 @@ if index_path.exists():
     )
 
     # Add a compact mobile toolbar without changing the sand rendering scale.
-    if "id='sandTools'" not in html:
+    if 'id="sandTools"' not in html:
         tool_css = """
     canvas { max-height: 62dvh; }
     .sand-tools { width: 100%; max-width: 400px; margin-top: 8px; padding: 8px;
