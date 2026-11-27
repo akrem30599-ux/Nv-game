@@ -38,7 +38,10 @@ jobs:
           SITE_DIR=$(dirname "$INDEX_PATH")
           cp -a "$SITE_DIR"/. _site/
           cp enhancements.js _site/enhancements.js
+          python3 -m py_compile patch_game.py
+          node --check enhancements.js
           python3 patch_game.py _site/game.js
+          node --check _site/enhancements.js
           node --check _site/game.js
           node --check _site/levels.js
           node --check _site/sand.js
