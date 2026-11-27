@@ -146,7 +146,7 @@ if sand_path.exists():
 
     sand = sand.replace(
         "const gridCol = Math.floor(x / 10);",
-        "const segmentWidth = this.cols / 4;\\n      const gridCol = Math.min(3, Math.floor(x / segmentWidth));"
+        "const segmentWidth = this.cols / 4; const gridCol = Math.min(3, Math.floor(x / segmentWidth));"
     )
     sand = sand.replace("const localX = x % 10;", "const localX = x % segmentWidth;")
     sand = sand.replace(
