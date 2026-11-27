@@ -12,7 +12,30 @@ def patch(old, new, label):
         return
     count = s.count(old)
     if count == 0:
-        # ZIP revisions can already contain this behavior with different source text.
+        # Apply the simulation timing patch against ZIP revisions with different loop formatting.
+        if label == "fixed-step-loop":
+            pattern = r"  loop\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n  \\}"
+            replacement = """  loop(now = performance.now()) {
+    // Fixed 60 Hz simulation keeps sand movement consistent on all refresh rates.
+    if (!this.lastFrameTime) this.lastFrameTime = now;
+    if (this.simulationAccumulator === undefined) this.simulationAccumulator = 0;
+    const elapsed = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));
+    this.lastFrameTime = now;
+    this.simulationAccumulator += elapsed;
+    const step = 1 / 60;
+    let steps = 0;
+    while (this.simulationAccumulator >= step && steps < 6) {
+      this.update();
+      this.simulationAccumulator -= step;
+      steps++;
+    }
+    this.draw();
+    requestAnimationFrame(timestamp => this.loop(timestamp));
+  }"""
+            s, n = re.subn(pattern, replacement, s, count=1)
+            if n == 1:
+                print("Applied resilient fixed-step loop")
+                return
         print("Skipped already-present or source-different patch: " + label)
         return
     if count != 1:
