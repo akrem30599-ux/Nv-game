@@ -77,5 +77,8 @@ patch("    if (this.boxes.length === 0) {\n      this.showEndScreen(true);\n    
 patch("  loop() {\n    this.update();\n    this.draw();\n    requestAnimationFrame(() => this.loop());\n  }",
       "  loop(now = performance.now()) {\n    const deltaSeconds = Math.max(0, (now - this.lastFrameTime) / 1000);\n    this.lastFrameTime = now;\n    this.update(deltaSeconds);\n    this.draw();\n    requestAnimationFrame(timestamp => this.loop(timestamp));\n  }", "frame-delta")
 
+patch("      // شريط الغطاء الأبيض أعلى الصندوق (كما في تصميم اللعبة)\n      ctx.fillStyle = '#ffffff';",
+      "      // مؤشر نسبة تعبئة الصندوق\n      const fillPercent = Math.floor(ratio * 100);\n      const percentX = ix + iw / 2;\n      const percentY = iy + ih - 18;\n      ctx.save();\n      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';\n      this.drawRoundRect(percentX - 23, percentY - 12, 46, 24, 8);\n      ctx.fill();\n      ctx.fillStyle = '#4a3520';\n      ctx.font = 'bold 14px system-ui, sans-serif';\n      ctx.textAlign = 'center';\n      ctx.textBaseline = 'middle';\n      ctx.fillText(fillPercent + '%', percentX, percentY);\n      ctx.restore();\n\n      // شريط الغطاء الأبيض أعلى الصندوق (كما في تصميم اللعبة)\n      ctx.fillStyle = '#ffffff';", "box-fill-percent");
+
 path.write_text(s, encoding="utf-8")
 print("Patched " + str(path))
