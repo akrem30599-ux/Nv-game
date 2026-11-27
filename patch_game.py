@@ -197,7 +197,7 @@ checks = {
     "game.js": [
         "new SandSimulation(80, 80)",
         "this.tickCounter % 2 === 0",
-        "this.simulationAccumulator += elapsed",
+        "this.sand.update(topRowBoxes",
         "const fillPercent = Math.floor(ratio * 100)",
         "🏆 أكملت اللعبة!",
     ],
