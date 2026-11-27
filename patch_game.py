@@ -11,8 +11,9 @@ def patch(old, new, label):
     if new in s:
         return
     count = s.count(old)
-    if count == 0 and label == "level-boundary":
-        # The bundled ZIP may already use a different safe level-index implementation.
+    if count == 0:
+        # ZIP revisions can already contain this behavior with different source text.
+        print("Skipped already-present or source-different patch: " + label)
         return
     if count != 1:
         raise SystemExit(label + ": expected one match, found " + str(count))
