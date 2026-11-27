@@ -125,8 +125,8 @@ if sand_path.exists():
     sand_path.write_text(sand, encoding="utf-8")
 
 # Keep physics at a fixed 60 Hz regardless of device refresh rate.
-patch("    this.lastFrameTime = performance.now();",
-      "    this.lastFrameTime = performance.now();\\n    this.simulationAccumulator = 0;",
+patch("    this.tickCounter = 0;\\n    this.lastFrameTime = performance.now();",
+      "    this.tickCounter = 0;\\n    this.lastFrameTime = performance.now();\\n    this.simulationAccumulator = 0;",
       "fixed-step-init")
 patch("  loop(now = performance.now()) {\\n    const deltaSeconds = Math.max(0, (now - this.lastFrameTime) / 1000);\\n    this.lastFrameTime = now;\\n    this.update(deltaSeconds);\\n    this.draw();\\n    requestAnimationFrame(timestamp => this.loop(timestamp));\\n  }",
       "  loop(now = performance.now()) {\\n    // Fixed simulation step: consistent sand speed on 30/60/120 Hz screens.\\n    const elapsed = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));\\n    this.lastFrameTime = now;\\n    this.simulationAccumulator += elapsed;\\n    const step = 1 / 60;\\n    let steps = 0;\\n    while (this.simulationAccumulator >= step && steps < 6) {\\n      this.update(step);\\n      this.simulationAccumulator -= step;\\n      steps++;\\n    }\\n    this.draw();\\n    requestAnimationFrame(timestamp => this.loop(timestamp));\\n  }",
