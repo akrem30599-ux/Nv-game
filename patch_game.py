@@ -149,6 +149,7 @@ if sand_path.exists():
         "const segmentWidth = this.cols / 4; const gridCol = Math.min(3, Math.floor(x / segmentWidth));"
     )
     sand = sand.replace("const localX = x % 10;", "const localX = x % segmentWidth;")
+    sand = sand.replace("const inwardX = localX < 2 ? x + 1 : x - 1;", "const inwardX = localX < segmentWidth * 0.2 ? x + 1 : x - 1;")
     sand = sand.replace(
         "if (localX >= 2 && localX <= 7) {",
         "if (localX >= segmentWidth * 0.2 && localX <= segmentWidth * 0.8) {"
