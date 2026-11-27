@@ -174,7 +174,7 @@ patch("    // خطوتان لفيزياء الرمل في كل خطوة منطق
       "    // 4 substeps balance 2x finer grains with smooth mobile performance.\n    for (let i = 0; i < 4; i++) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
 
 patch("    this.sand = new SandSimulation(40, 40);",
-      "    this.sand = new SandSimulation(160, 160);", "fine-grain-resolution");
+      "    this.sand = new SandSimulation(80, 80);", "fine-grain-resolution");
 
 path.write_text(s, encoding="utf-8")
 
