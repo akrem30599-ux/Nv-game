@@ -156,6 +156,7 @@ if sand_path.exists():
     )
     # Wall cells block grains because they are non-empty cells.
     sand = sand.replace("      if (!color) continue;", "      if (!color || color === '__wall') continue;")
+    sand = sand.replace("        if (!color) continue;", "        if (!color || color === '__wall') continue;")
     sand_path.write_text(sand, encoding="utf-8")
 
 # Keep physics at a fixed 60 Hz regardless of device refresh rate.
