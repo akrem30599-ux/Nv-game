@@ -154,7 +154,8 @@ if sand_path.exists():
         "if (localX >= 2 && localX <= 7) {",
         "if (localX >= segmentWidth * 0.2 && localX <= segmentWidth * 0.8) {"
     )
-    # Wall cells block grains because they are non-empty cells.\n    sand = sand.replace("      if (!color) continue;", "      if (!color || color === '__wall') continue;", 1)\n    sand_path.write_text(sand, encoding="utf-8")
+    # Wall cells block grains because they are non-empty cells.
+    sand = sand.replace("      if (!color) continue;", "      if (!color || color === '__wall') continue;", 1)\n    sand_path.write_text(sand, encoding="utf-8")
 
 # Keep physics at a fixed 60 Hz regardless of device refresh rate.
 patch("    this.tickCounter = 0;\n    this.lastFrameTime = performance.now();",
@@ -176,7 +177,10 @@ patch("    // خطوتان لفيزياء الرمل في كل خطوة منطق
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(80, 80);", "fine-grain-resolution");
 
-patch("window.addEventListener('DOMContentLoaded', () => {\n  new SandominoGame();\n});",\n      "window.addEventListener('DOMContentLoaded', () => {\n  const game = new SandominoGame();\n  window.__nvGame = game;\n});", "global-game-reference")\npatch("        const shades = COLORS[colorKey].sand;",\n      "        if (colorKey === '__wall') continue;\n        const shades = COLORS[colorKey].sand;", "wall-render")\n\npath.write_text(s, encoding="utf-8")
+patch("window.addEventListener('DOMContentLoaded', () => {\n  new SandominoGame();\n});",\n      "window.addEventListener('DOMContentLoaded', () => {\n  const game = new SandominoGame();\n  window.__nvGame = game;\n});", "global-game-reference")
+patch("        const shades = COLORS[colorKey].sand;",\n      "        if (colorKey === '__wall') continue;\n        const shades = COLORS[colorKey].sand;", "wall-render")
+
+path.write_text(s, encoding="utf-8")
 
 # Bust browser cache for all game scripts on each deployment; mobile browsers
 # otherwise keep the old 40x40 simulation after Pages publishes updated files.
