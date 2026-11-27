@@ -127,6 +127,32 @@ if sand_path.exists():
         if sand.count(old_drain) != 1:
             raise SystemExit("sand-drain-sweep: expected one match")
         sand = sand.replace(old_drain, new_drain, 1)
+    # Upscale the level bitmap into fine individual grains (4x4 per source cell).
+    # This gives the sand the small-grain, fluid look of the supplied reference.
+    if "const grainScale = 4;" not in sand:
+        old_load = "  loadFromMatrix(matrix) {\n    this.grid = matrix.map(row => [...row]);"
+        new_load = """  loadFromMatrix(matrix) {
+    const grainScale = 4;
+    this.grid = matrix.flatMap(row =>
+      Array.from({ length: grainScale }, () =>
+        row.flatMap(cell => Array(grainScale).fill(cell))
+      )
+    );
+    this.rows = this.grid.length;
+    this.cols = this.grid[0].length;"""
+        if sand.count(old_load) != 1:
+            raise SystemExit("fine-grain-upscale: expected one loadFromMatrix match")
+        sand = sand.replace(old_load, new_load, 1)
+
+    sand = sand.replace(
+        "const gridCol = Math.floor(x / 10);",
+        "const segmentWidth = this.cols / 4;\\n      const gridCol = Math.min(3, Math.floor(x / segmentWidth));"
+    )
+    sand = sand.replace("const localX = x % 10;", "const localX = x % segmentWidth;")
+    sand = sand.replace(
+        "if (localX >= 2 && localX <= 7) {",
+        "if (localX >= segmentWidth * 0.2 && localX <= segmentWidth * 0.8) {"
+    )
     sand_path.write_text(sand, encoding="utf-8")
 
 # Keep physics at a fixed 60 Hz regardless of device refresh rate.
@@ -142,6 +168,9 @@ patch("      ctx.strokeStyle = COLORS[s.color].main;\n      ctx.lineWidth = 4;\n
 patch("      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();",
       "      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();\n      ctx.restore();",
       "stream-fade-end")
+
+patch("    this.sand = new SandSimulation(40, 40);",
+      "    this.sand = new SandSimulation(160, 160);", "fine-grain-resolution");
 
 path.write_text(s, encoding="utf-8")
 print("Patched " + str(path))
