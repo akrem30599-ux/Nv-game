@@ -115,7 +115,7 @@ if sand_path.exists():
             raise SystemExit("sand-diagonal-smoothing: expected one match")
         sand = sand.replace(old_diag, new_diag, 1)
     sand = sand.replace("this.streams.push({ x, gridCol, color, life: 6 });",
-                        "this.streams.push({ x, gridCol, color, life: 10 });")
+                        "this.streams.push({ x, gridCol, color, life: 16 });")
     old_drain = "    for (let x = 0; x < this.cols; x++) {\n      const color = this.grid[bottomY][x];"
     new_drain = "    for (let i = 0; i < this.cols; i++) {\n      const x = this.scanFlip ? i : (this.cols - 1 - i);\n      const color = this.grid[bottomY][x];"
     if new_drain not in sand:
@@ -132,7 +132,7 @@ patch("  loop(now = performance.now()) {\n    const deltaSeconds = Math.max(0, (
       "  loop(now = performance.now()) {\n    // Fixed simulation step: consistent sand speed on 30/60/120 Hz screens.\n    const elapsed = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));\n    this.lastFrameTime = now;\n    this.simulationAccumulator += elapsed;\n    const step = 1 / 60;\n    let steps = 0;\n    while (this.simulationAccumulator >= step && steps < 6) {\n      this.update(step);\n      this.simulationAccumulator -= step;\n      steps++;\n    }\n    this.draw();\n    requestAnimationFrame((timestamp) => this.loop(timestamp));\n  }",
       "fixed-step-loop")
 patch("      ctx.strokeStyle = COLORS[s.color].main;\n      ctx.lineWidth = 4;\n      ctx.beginPath();",
-      "      ctx.save();\n      ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 10));\n      ctx.strokeStyle = COLORS[s.color].main;\n      ctx.lineWidth = 2 + Math.min(2, s.life / 5);\n      ctx.lineCap = 'round';\n      ctx.beginPath();",
+      "      ctx.save();\n      ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 16));\n      ctx.strokeStyle = COLORS[s.color].main;\n      ctx.lineWidth = 2 + Math.min(2, s.life / 5);\n      ctx.lineCap = 'round';\n      ctx.beginPath();",
       "stream-fade-start")
 patch("      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();",
       "      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();\n      ctx.restore();",
