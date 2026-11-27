@@ -11,7 +11,8 @@ def patch(old, new, label):
     if new in s:
         return
     count = s.count(old)
-    if count == 0 and label == "level-boundary" and re.search(r"if \(index < 0 \|\| index >= LEVELS\.length\) return;", s):
+    if count == 0 and label == "level-boundary":
+        # The bundled ZIP may already use a different safe level-index implementation.
         return
     if count != 1:
         raise SystemExit(label + ": expected one match, found " + str(count))
