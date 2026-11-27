@@ -190,6 +190,54 @@ patch("        const shades = COLORS[colorKey].sand;",
       """        if (colorKey === '__wall') continue;
         const shades = COLORS[colorKey].sand;""", "wall-render")
 
+
+# Cache the unchanged sand bitmap between physics ticks to reduce mobile redraw work.
+if "this.drawSandLayer();" not in s:
+    draw_start = s.index("    // 1. خلفية صندوق الرمل العلوي")
+    draw_end = s.index("    // 2. الحاجز الفاصل", draw_start)
+    s = s[:draw_start] + "    // Cached sand layer; same colors, cell dimensions and rounded tray.\\n    this.drawSandLayer();\\n\\n" + s[draw_end:]
+    draw_marker = "  draw() {\\n    const ctx = this.ctx;"
+    if s.count(draw_marker) != 1:
+        raise SystemExit("sand-layer-cache: expected one draw() method")
+    cache_method = """  drawSandLayer() {
+    if (!this.sandCanvas) {
+      this.sandCanvas = document.createElement('canvas');
+      this.sandCanvas.width = this.W;
+      this.sandCanvas.height = this.H;
+      this.sandDirty = true;
+    }
+    if (this.sandDirty !== false) {
+      const ctx = this.sandCanvas.getContext('2d');
+      ctx.clearRect(0, 0, this.W, this.H);
+      const area = this.sandArea;
+      ctx.fillStyle = '#f2e3cf';
+      ctx.beginPath();
+      ctx.moveTo(area.x - 4 + 12, area.y - 4);
+      ctx.arcTo(area.x + area.w + 4, area.y - 4, area.x + area.w + 4, area.y + area.h + 4, 12);
+      ctx.arcTo(area.x + area.w + 4, area.y + area.h + 4, area.x - 4, area.y + area.h + 4, 12);
+      ctx.arcTo(area.x - 4, area.y + area.h + 4, area.x - 4, area.y - 4, 12);
+      ctx.arcTo(area.x - 4, area.y - 4, area.x + area.w + 4, area.y - 4, 12);
+      ctx.closePath();
+      ctx.fill();
+      const grainW = area.w / this.sand.cols;
+      const grainH = area.h / this.sand.rows;
+      for (let y = 0; y < this.sand.rows; y++) {
+        for (let x = 0; x < this.sand.cols; x++) {
+          const colorKey = this.sand.grid[y][x];
+          if (!colorKey || colorKey === '__wall') continue;
+          const shades = COLORS[colorKey].sand;
+          ctx.fillStyle = shades[(x + y) % shades.length];
+          ctx.fillRect(area.x + x * grainW, area.y + y * grainH, grainW + 0.4, grainH + 0.4);
+        }
+      }
+      this.sandDirty = false;
+    }
+    this.ctx.drawImage(this.sandCanvas, 0, 0);
+  }
+
+"""
+    s = s.replace(draw_marker, cache_method + draw_marker, 1)
+
 path.write_text(s, encoding="utf-8")
 
 # Bust browser cache for all game scripts on each deployment; mobile browsers
