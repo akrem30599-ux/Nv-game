@@ -171,7 +171,7 @@ patch("      ctx.lineTo(sx, this.gridArea.y + 18);\n      ctx.stroke();",
       "stream-fade-end")
 
 patch("    // خطوتان لفيزياء الرمل في كل خطوة منطقية لتدفق سلس وسريع\n    for (let i = 0; i < 2; i++) {\n      this.sand.update(topRowBoxes, (box) => {",
-      "    // One simulation step per frame keeps sand movement slower and controlled.\n    for (let i = 0; i < 1; i++) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
+      "    // Half-rate sand simulation: one physics update every two frames.\n    if (this.tickCounter % 2 === 0) {\n      this.sand.update(topRowBoxes, (box) => {", "sand-substeps");
 
 patch("    this.sand = new SandSimulation(40, 40);",
       "    this.sand = new SandSimulation(80, 80);", "fine-grain-resolution");
