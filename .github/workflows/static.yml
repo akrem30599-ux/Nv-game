@@ -26,11 +26,12 @@ jobs:
       - name: Extract game archive
         run: |
           set -euo pipefail
-          test -f sandomino-game-fixed.zip
+          GAME_ZIP=$(ls -t sandomino-game-fixed*.zip 2>/dev/null | head -n 1 || true)
+          test -n "$GAME_ZIP" || { echo "No sandomino-game-fixed ZIP found"; ls -la; exit 1; }
           mkdir -p _unpacked _site
-          unzip -o sandomino-game-fixed.zip -d _unpacked
+          unzip -o "$GAME_ZIP" -d _unpacked
           for file in index.html game.js sand.js levels.js; do
-            test -f "_unpacked/$file" || { echo "Missing $file in game archive"; exit 1; }
+            test -f "_unpacked/$file" || { echo "Missing $file in $GAME_ZIP"; find _unpacked -maxdepth 3 -type f; exit 1; }
           done
           cp _unpacked/index.html _site/
           cp _unpacked/game.js _site/
@@ -42,7 +43,7 @@ jobs:
           if [ -f enhancements.js ]; then node --check enhancements.js; fi
           sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" _site/index.html
           touch _site/.nojekyll
-          echo "Publishing validated game files from sandomino-game-fixed.zip"
+          echo "Publishing validated game files from $GAME_ZIP"
           ls -la _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
