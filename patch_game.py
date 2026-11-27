@@ -15,8 +15,8 @@ def patch(old, new, label):
         raise SystemExit(label + ": expected one match, found " + str(count))
     s = s.replace(old, new, 1)
 
-patch("    this.tickCounter = 0;\n\n    this.bindEvents();",
-      "    this.tickCounter = 0;\n    this.lastFrameTime = performance.now();\n    this.levelStartScore = this.score;\n\n    this.bindEvents();", "clock-init")
+patch("    this.tickCounter = 0;",
+      "    this.tickCounter = 0;\n    this.lastFrameTime = performance.now();\n    this.levelStartScore = this.score;", "clock-init")
 patch("  loadLevel(index) {\n    this.levelIndex = index % LEVELS.length;",
       "  loadLevel(index) {\n    if (index < 0 || index >= LEVELS.length) return;\n    this.levelIndex = index;", "level-boundary")
 # Allocate each color's exact grain count by largest remainder.
