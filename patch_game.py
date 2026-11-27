@@ -191,3 +191,33 @@ if index_path.exists():
     )
     index_path.write_text(html, encoding="utf-8")
 print("Patched " + str(path))
+
+# Deployment regression checks: fail rather than silently publishing an unpatched build.
+checks = {
+    "game.js": [
+        "new SandSimulation(80, 80)",
+        "this.tickCounter % 2 === 0",
+        "this.simulationAccumulator += elapsed",
+        "const fillPercent = Math.floor(ratio * 100)",
+        "🏆 أكملت اللعبة!",
+    ],
+    "sand.js": [
+        "const grainScale = 2;",
+        "const preferLeft = ((x + y + (this.scanFlip ? 1 : 0)) % 2) === 0;",
+    ],
+}
+for filename, required in checks.items():
+    target = path.with_name(filename)
+    if not target.exists():
+        raise SystemExit("Regression check: missing " + filename)
+    output = target.read_text(encoding="utf-8")
+    for marker in required:
+        if marker not in output:
+            raise SystemExit("Regression check failed in " + filename + ": " + marker)
+if "new SandSimulation(160" in path.read_text(encoding="utf-8"):
+    raise SystemExit("Regression check: sand grid changed; keep 80x80 + grainScale 2")
+if index_path.exists():
+    html = index_path.read_text(encoding="utf-8")
+    if not any(name + "?v=" in html for name in ("game.js", "sand.js", "levels.js")):
+        raise SystemExit("Regression check: script cache-busting missing")
+print("Regression checks passed: physics, sand appearance, gameplay patches, and cache busting.")
