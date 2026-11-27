@@ -19,6 +19,30 @@ patch("    this.tickCounter = 0;\n\n    this.bindEvents();",
       "    this.tickCounter = 0;\n    this.lastFrameTime = performance.now();\n    this.levelStartScore = this.score;\n\n    this.bindEvents();", "clock-init")
 patch("  loadLevel(index) {\n    this.levelIndex = index % LEVELS.length;",
       "  loadLevel(index) {\n    if (index < 0 || index >= LEVELS.length) return;\n    this.levelIndex = index;", "level-boundary")
+# Allocate each color's exact grain count by largest remainder.
+if "const boxesByColor = {};" not in s:
+    start = s.index("    // حساب السعة الدقيقة لكل صندوق بناءً على مساحته وعدد حبيبات لونه")
+    end = s.index("    this.timeLeft = lvl.time;", start)
+    capacity_code = """    // توزيع الحبيبات بطريقة أكبر البواقي؛ مجموع السعات يساوي عدد الرمل.
+    const boxesByColor = {};
+    this.boxes.forEach(box => { (boxesByColor[box.color] ||= []).push(box); });
+    Object.entries(boxesByColor).forEach(([color, colorBoxes]) => {
+      const totalSand = sandCounts[color] || 0;
+      const totalArea = colorBoxes.reduce((sum, box) => sum + box.gw * box.gh, 0);
+      let assigned = 0;
+      const shares = colorBoxes.map(box => {
+        const exact = totalArea ? totalSand * (box.gw * box.gh) / totalArea : 0;
+        const base = Math.floor(exact);
+        box.capacity = base;
+        assigned += base;
+        return { box, remainder: exact - base };
+      });
+      shares.sort((a, b) => b.remainder - a.remainder);
+      for (let i = 0; i < totalSand - assigned; i++) shares[i % shares.length].box.capacity++;
+      colorBoxes.forEach(box => { box.capacity = Math.max(1, box.capacity); });
+    });
+"""
+    s = s[:start] + capacity_code + "\n" + s[end:]
 patch("    this.timeLeft = lvl.time;\n    this.isGameOver = false;",
       "    this.timeLeft = lvl.time;\n    this.lastFrameTime = performance.now();\n    this.levelStartScore = this.score;\n    this.isGameOver = false;", "level-reset")
 patch("    const mins = String(Math.floor(this.timeLeft / 60)).padStart(2, '0');\n    const secs = String(this.timeLeft % 60).padStart(2, '0');",
