@@ -23,30 +23,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract latest zip and locate site root
+      - name: Extract game archive
         run: |
+          set -euo pipefail
+          test -f sandomino-game-fixed.zip
           mkdir -p _unpacked _site
-          LATEST_ZIP=$(ls -t *.zip | head -n 1)
-          test -n "$LATEST_ZIP"
-          unzip -o "$LATEST_ZIP" -d _unpacked
-          INDEX_PATH=$(find _unpacked -type f -name index.html -print -quit)
-          if [ -z "$INDEX_PATH" ]; then
-            echo "ERROR: index.html not found inside $LATEST_ZIP"
-            find _unpacked -maxdepth 4 -type f
-            exit 1
-          fi
-          SITE_DIR=$(dirname "$INDEX_PATH")
-          cp -a "$SITE_DIR"/. _site/
-          cp enhancements.js _site/enhancements.js
-          python3 -m py_compile patch_game.py
-          node --check enhancements.js
-          python3 patch_game.py _site/game.js
-          node --check _site/enhancements.js
+          unzip -o sandomino-game-fixed.zip -d _unpacked
+          for file in index.html game.js sand.js levels.js; do
+            test -f "_unpacked/$file" || { echo "Missing $file in game archive"; exit 1; }
+          done
+          cp _unpacked/index.html _site/
+          cp _unpacked/game.js _site/
+          cp _unpacked/sand.js _site/
+          cp _unpacked/levels.js _site/
           node --check _site/game.js
-          node --check _site/levels.js
           node --check _site/sand.js
+          node --check _site/levels.js
+          if [ -f enhancements.js ]; then node --check enhancements.js; fi
+          sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" _site/index.html
           touch _site/.nojekyll
-          echo "Publishing files from: $SITE_DIR"
+          echo "Publishing validated game files from sandomino-game-fixed.zip"
           ls -la _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
