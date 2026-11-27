@@ -221,3 +221,9 @@ if index_path.exists():
     if not any(name + "?v=" in html for name in ("game.js", "sand.js", "levels.js")):
         raise SystemExit("Regression check: script cache-busting missing")
 print("Regression checks passed: physics, sand appearance, gameplay patches, and cache busting.")
+
+# Temporary deployment source diagnostics for integrating the game controls.
+for marker in ("new Game(", "requestAnimationFrame", "getElementById('canvas", "getElementById(\"canvas", "addEventListener('pointer", "addEventListener(\"pointer"):
+    pos = s.find(marker)
+    if pos >= 0:
+        print("SOURCE DIAGNOSTIC " + marker + ": " + repr(s[max(0,pos-180):pos+260]))
