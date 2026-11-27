@@ -37,6 +37,10 @@ jobs:
           fi
           SITE_DIR=$(dirname "$INDEX_PATH")
           cp -a "$SITE_DIR"/. _site/
+          python3 patch_game.py _site/game.js
+          node --check _site/game.js
+          node --check _site/levels.js
+          node --check _site/sand.js
           touch _site/.nojekyll
           echo "Publishing files from: $SITE_DIR"
           ls -la _site
