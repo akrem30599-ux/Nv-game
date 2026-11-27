@@ -80,5 +80,49 @@ patch("  loop() {\n    this.update();\n    this.draw();\n    requestAnimationFra
 patch("      // شريط الغطاء الأبيض أعلى الصندوق (كما في تصميم اللعبة)\n      ctx.fillStyle = '#ffffff';",
       "      // مؤشر نسبة تعبئة الصندوق\n      const fillPercent = Math.floor(ratio * 100);\n      const percentX = ix + iw / 2;\n      const percentY = iy + ih - 18;\n      ctx.save();\n      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';\n      this.drawRoundRect(percentX - 23, percentY - 12, 46, 24, 8);\n      ctx.fill();\n      ctx.fillStyle = '#4a3520';\n      ctx.font = 'bold 14px system-ui, sans-serif';\n      ctx.textAlign = 'center';\n      ctx.textBaseline = 'middle';\n      ctx.fillText(fillPercent + '%', percentX, percentY);\n      ctx.restore();\n\n      // شريط الغطاء الأبيض أعلى الصندوق (كما في تصميم اللعبة)\n      ctx.fillStyle = '#ffffff';", "box-fill-percent");
 
+# Smooth, less jittery sand flow: alternate deterministic diagonal preference
+# and sweep the drain in both directions to remove left/right bias.
+sand_path = path.with_name("sand.js")
+if sand_path.exists():
+    sand = sand_path.read_text(encoding="utf-8")
+    old_diag = """          if (canLeft && canRight) {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            this.grid[y + 1][x + dir] = color;
+            this.grid[y][x] = null;
+          } else if (canLeft) {
+            this.grid[y + 1][x - 1] = color;
+            this.grid[y][x] = null;
+          } else if (canRight) {
+            this.grid[y + 1][x + 1] = color;
+            this.grid[y][x] = null;
+          }"""
+    new_diag = """          // Prefer a stable alternating diagonal; avoids grain flicker while
+          // still allowing the pile to spread naturally in both directions.
+          const preferLeft = ((x + y + (this.scanFlip ? 1 : 0)) % 2) === 0;
+          if (canLeft && canRight) {
+            const dir = preferLeft ? -1 : 1;
+            this.grid[y + 1][x + dir] = color;
+            this.grid[y][x] = null;
+          } else if (canLeft) {
+            this.grid[y + 1][x - 1] = color;
+            this.grid[y][x] = null;
+          } else if (canRight) {
+            this.grid[y + 1][x + 1] = color;
+            this.grid[y][x] = null;
+          }"""
+    if new_diag not in sand:
+        if sand.count(old_diag) != 1:
+            raise SystemExit("sand-diagonal-smoothing: expected one match")
+        sand = sand.replace(old_diag, new_diag, 1)
+    sand = sand.replace("this.streams.push({ x, gridCol, color, life: 6 });",
+                        "this.streams.push({ x, gridCol, color, life: 10 });")
+    old_drain = "    for (let x = 0; x < this.cols; x++) {\n      const color = this.grid[bottomY][x];"
+    new_drain = "    for (let i = 0; i < this.cols; i++) {\n      const x = this.scanFlip ? i : (this.cols - 1 - i);\n      const color = this.grid[bottomY][x];"
+    if new_drain not in sand:
+        if sand.count(old_drain) != 1:
+            raise SystemExit("sand-drain-sweep: expected one match")
+        sand = sand.replace(old_drain, new_drain, 1)
+    sand_path.write_text(sand, encoding="utf-8")
+
 path.write_text(s, encoding="utf-8")
 print("Patched " + str(path))
