@@ -14,7 +14,7 @@ def patch(old, new, label):
     if count == 0:
         # Apply the simulation timing patch against ZIP revisions with different loop formatting.
         if label == "fixed-step-loop":
-            pattern = r"  loop\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n  \\}"
+            pattern = r"  loop\([^)]*\)\s*\{[\s\S]*?\n  \}"
             replacement = """  loop(now = performance.now()) {
     // Fixed 60 Hz simulation keeps sand movement consistent on all refresh rates.
     if (!this.lastFrameTime) this.lastFrameTime = now;
