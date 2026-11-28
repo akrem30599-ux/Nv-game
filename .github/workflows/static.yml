@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract game archive
+      - name: Extract and patch game archive
         run: |
           set -euo pipefail
           GAME_ZIP=$(ls -t sandomino-game-fixed*.zip 2>/dev/null | head -n 1 || true)
@@ -37,13 +37,15 @@ jobs:
           cp _unpacked/game.js _site/
           cp _unpacked/sand.js _site/
           cp _unpacked/levels.js _site/
+          cp enhancements.js _site/
+          python3 patch_game.py _site/game.js
           node --check _site/game.js
           node --check _site/sand.js
           node --check _site/levels.js
-          if [ -f enhancements.js ]; then node --check enhancements.js; fi
+          node --check _site/enhancements.js
           sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" _site/index.html
           touch _site/.nojekyll
-          echo "Publishing validated game files from $GAME_ZIP"
+          echo "Publishing patched game files from $GAME_ZIP"
           ls -la _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
