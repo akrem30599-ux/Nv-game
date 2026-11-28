@@ -49,7 +49,7 @@ if drain_start < 0 or drain_end < 0:
 new_drain = """  // Collect matching grains from the floor row only.
   drain(col, color, limit, onGrain) {
     const code = SAND_KEYS.indexOf(color);
-    if (code <= 0 || !this.columnCounts[col]?.[code] || limit <= 0) return 0;
+    if (code <= 0 || limit <= 0 || col < 0 || col >= 4) return 0;
     const width = this.cols / 4;
     const y = this.rows - 1;
     const base = y * this.cols + col * width;
@@ -60,7 +60,7 @@ new_drain = """  // Collect matching grains from the floor row only.
       const i = base + x;
       if (this.grid[i] !== code) continue;
       this.grid[i] = 0;
-      this.columnCounts[col][code]--;
+      if (this.columnCounts?.[col]?.[code] != null) this.columnCounts[col][code]--;
       taken++;
       if (onGrain) onGrain(col * width + x);
     }
