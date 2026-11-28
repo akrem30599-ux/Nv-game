@@ -45,46 +45,31 @@ drain_start = sand.find("  drain(col, color, limit, onGrain) {")
 drain_end = sand.find("\n  removeColorGrains(", drain_start)
 if drain_start < 0 or drain_end < 0:
     raise SystemExit("floor-row-drain: method boundaries not found")
-new_drain = """  // Collect matching grains from the lower settled band of the 2D sand grid.
-  // The source game stores color keys (for example "orange") in grid[y][x],
-  // not numeric SAND_KEYS codes in a flat grid[i] array.
+new_drain = """  // Collect matching grains from the lower settled band of this flat Uint8Array.
+  // grid is indexed as y * cols + x and stores SAND_KEYS numeric color codes.
   drain(col, color, limit, onGrain) {
     if (!Number.isInteger(col) || col < 0 || col >= 4 || !Number.isFinite(limit) || limit <= 0) return 0;
-    const rows = Array.isArray(this.grid) ? this.grid.length : 0;
-    const cols = rows && Array.isArray(this.grid[0]) ? this.grid[0].length : 0;
+    const cols = this.cols, rows = this.rows, grid = this.grid;
+    const code = SAND_KEYS.indexOf(color);
+    if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols <= 0 || rows <= 0 ||
+        !grid || grid.length !== cols * rows || code <= 0) return 0;
     const segmentWidth = Math.floor(cols / 4);
-    if (!rows || !cols || !segmentWidth) return 0;
     const xStart = col * segmentWidth;
     const xEnd = col === 3 ? cols : Math.min(cols, xStart + segmentWidth);
-    const columnWidth = xEnd - xStart;
-    if (columnWidth <= 0) return 0;
-
-    // Keep fractional progress from becoming a permanent zero-grain drain.
-    // At least one grain is collected when a positive sub-grain request arrives.
-    const maxTaken = Math.max(1, Math.ceil(limit));
+    if (xEnd <= xStart) return 0;
     const floorY = rows - 1;
     const bandDepth = Math.min(16, rows);
-    const start = Math.floor(Math.random() * columnWidth);
+    // Bound requests to the searched cells; positive fractions still make progress.
+    const maxTaken = Math.min((xEnd - xStart) * bandDepth, Math.max(1, Math.ceil(limit)));
+    const start = Math.floor(Math.random() * (xEnd - xStart));
     let taken = 0;
-
     for (let depth = 0; depth < bandDepth && taken < maxTaken; depth++) {
-      const y = floorY - depth;
-      const row = this.grid[y];
-      if (!Array.isArray(row)) continue;
-      for (let n = 0; n < columnWidth && taken < maxTaken; n++) {
-        const x = xStart + ((start + n) % columnWidth);
-        if (row[x] !== color) continue;
-        row[x] = null;
-
-        // Maintain optional counters without assuming whether they are keyed
-        // by color name or by the legacy SAND_KEYS index.
-        const counts = this.columnCounts?.[col];
-        if (counts && counts[color] != null) counts[color] = Math.max(0, counts[color] - 1);
-        else if (counts && typeof SAND_KEYS !== "undefined") {
-          const colorIndex = SAND_KEYS.indexOf(color);
-          if (colorIndex >= 0 && counts[colorIndex] != null) counts[colorIndex] = Math.max(0, counts[colorIndex] - 1);
-        }
-
+      const rowBase = (floorY - depth) * cols;
+      for (let n = 0; n < xEnd - xStart && taken < maxTaken; n++) {
+        const x = xStart + ((start + n) % (xEnd - xStart));
+        const i = rowBase + x;
+        if (grid[i] !== code) continue;
+        grid[i] = 0;
         taken++;
         if (onGrain) onGrain(x);
       }
@@ -99,7 +84,7 @@ stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1
 if random_dir in sand:
     sand = sand.replace(random_dir, stable_dir, 1)
 
-if "const bandDepth = Math.min(16, rows);" not in sand or "const floorY = rows - 1;" not in sand or "row[x] !== color" not in sand:
+if "const bandDepth = Math.min(16, rows);" not in sand or "const floorY = rows - 1;" not in sand or "const code = SAND_KEYS.indexOf(color);" not in sand or "grid[i] !== code" not in sand:
     raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
     raise SystemExit("check failed: vacuum still present")
@@ -108,4 +93,4 @@ if "box.fill < box.capacity" in game:
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Validated: 2D color-key drain in lower settled band, no upper-pile vacuum, 95% completion threshold.")
+print("Validated: flat Uint8Array numeric-color drain in lower settled band, no upper-pile vacuum, 95% completion threshold.")
