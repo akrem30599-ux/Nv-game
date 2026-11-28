@@ -1,4 +1,5 @@
 'use strict';
+// Runs against the exact level and sand files that will be published.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
