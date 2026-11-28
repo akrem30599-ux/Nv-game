@@ -52,19 +52,26 @@ new_drain = """  // Collect matching grains from the floor row only.
     const width = this.cols / 4;
     const maxTaken = Math.ceil(limit);
     if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(maxTaken) || maxTaken <= 0) return 0;
-    const y = this.rows - 1;
-    const base = y * this.cols + col * width;
+    // Search a shallow settled band above the floor, not the whole pile.
+    // This prevents a color buried a few cells above the floor from stalling its box,
+    // while upper/falling grains remain untouched and naturally settle by gravity.
+    const floorY = this.rows - 1;
+    const bandDepth = Math.min(16, this.rows);
+    const xStart = col * width;
     const start = Math.random() * width | 0;
     let taken = 0;
-    for (let n = 0; n < width && taken < maxTaken; n++) {
-      // Sequential wrap guarantees every floor cell is visited; ceil keeps fractional per-frame limits moving.
-      const x = (start + n) % width;
-      const i = base + x;
-      if (this.grid[i] !== code) continue;
-      this.grid[i] = 0;
-      if (this.columnCounts?.[col]?.[code] != null) this.columnCounts[col][code]--;
-      taken++;
-      if (onGrain) onGrain(col * width + x);
+    for (let depth = 0; depth < bandDepth && taken < maxTaken; depth++) {
+      const y = floorY - depth;
+      const rowBase = y * this.cols + xStart;
+      for (let n = 0; n < width && taken < maxTaken; n++) {
+        const x = (start + n) % width;
+        const i = rowBase + x;
+        if (this.grid[i] !== code) continue;
+        this.grid[i] = 0;
+        if (this.columnCounts?.[col]?.[code] != null) this.columnCounts[col][code]--;
+        taken++;
+        if (onGrain) onGrain(col * width + x);
+      }
     }
     return taken;
   }
@@ -77,8 +84,8 @@ stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1
 if random_dir in sand:
     sand = sand.replace(random_dir, stable_dir, 1)
 
-if "const y = this.rows - 1;" not in sand or "const base = y * this.cols + col * width;" not in sand:
-    raise SystemExit("check failed: drain not floor-row restricted")
+if "const bandDepth = Math.min(16, this.rows);" not in sand or "const floorY = this.rows - 1;" not in sand:
+    raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
     raise SystemExit("check failed: vacuum still present")
 if "box.fill < box.capacity" in game:
@@ -86,4 +93,4 @@ if "box.fill < box.capacity" in game:
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Validated: floor-row-only drain visits every cell, no vacuum, 95% completion threshold.")
+print("Validated: lower-settled-band drain, no upper-pile vacuum, 95% completion threshold.")
