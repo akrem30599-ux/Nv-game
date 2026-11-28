@@ -9,10 +9,10 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
-# Force exact-capacity completion (support any older threshold value).
+# Keep the intended near-full completion threshold so rounded 99% boxes can finish.
 game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 0.95;", game, count=1)
-if n != 1 and "const SNAP_AT = 1.0;" not in game:
-    raise SystemExit("full-box-fill: SNAP_AT declaration not found")
+if not re.search(r"const SNAP_AT = 0\.95;", game):
+    raise SystemExit("box-completion: SNAP_AT must be set to 0.95")
 
 # Keep the game's original SNAP_AT completion threshold; do not require
 # exact capacity, which can leave boxes stuck at a displayed 99%.
@@ -86,4 +86,4 @@ if "box.fill < box.capacity" in game:
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Validated: floor-row-only drain visits every cell, no vacuum, 95% box threshold.")
+print("Validated: floor-row-only drain visits every cell, no vacuum, 95% completion threshold.")
