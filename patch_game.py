@@ -25,7 +25,8 @@ patch("    this.tickCounter = 0;",
 patch("  loadLevel(index) {\n    this.levelIndex = index % LEVELS.length;",
       "  loadLevel(index) {\n    if (index < 0 || index >= LEVELS.length) return;\n    this.levelIndex = index;", "level-boundary")
 # Allocate each color's exact grain count by largest remainder.
-capacity_marker = "    // حساب السعة الدقيقة لكل صندوق بناءً على مساحته وعدد حبيبات لونه"\nif "const boxesByColor = {};" not in s and capacity_marker in s:
+capacity_marker = "    // حساب السعة الدقيقة لكل صندوق بناءً على مساحته وعدد حبيبات لونه"
+if "const boxesByColor = {};" not in s and capacity_marker in s:
     start = s.index("    // حساب السعة الدقيقة لكل صندوق بناءً على مساحته وعدد حبيبات لونه")
     end = s.index("    this.timeLeft = lvl.time;", start)
     capacity_code = """    // توزيع الحبيبات بطريقة أكبر البواقي؛ مجموع السعات يساوي عدد الرمل.
