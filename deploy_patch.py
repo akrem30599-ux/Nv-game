@@ -50,14 +50,14 @@ new_drain = """  // Collect matching grains from the floor row only.
     const code = SAND_KEYS.indexOf(color);
     if (code <= 0 || !Number.isInteger(col) || col < 0 || col >= 4 || limit <= 0) return 0;
     const width = this.cols / 4;
-    const maxTaken = Math.floor(limit);
-    if (!Number.isFinite(width) || width <= 0 || maxTaken <= 0) return 0;
+    const maxTaken = Math.ceil(limit);
+    if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(maxTaken) || maxTaken <= 0) return 0;
     const y = this.rows - 1;
     const base = y * this.cols + col * width;
     const start = Math.random() * width | 0;
     let taken = 0;
     for (let n = 0; n < width && taken < maxTaken; n++) {
-      // Sequential wrap guarantees every floor cell is visited, regardless of width.
+      // Sequential wrap guarantees every floor cell is visited; ceil keeps fractional per-frame limits moving.
       const x = (start + n) % width;
       const i = base + x;
       if (this.grid[i] !== code) continue;
