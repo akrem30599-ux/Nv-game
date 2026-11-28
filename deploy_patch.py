@@ -9,24 +9,6 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
-# Slightly increase sand gravity and box collection by 10% only.
-# Keep the normal two sand updates per game tick, with one extra update every
-# ten ticks. The player's drawn paths, lanes, and color-matching rules remain
-# unchanged, so the puzzle still depends on player planning.
-old_steps = """    // خطوتان لفيزياء الرمل في كل خطوة منطقية لتدفق سلس
-    for (let i = 0; i < 2; i++) {
-      this.sand.update(topRowBoxes, (box) => {"""
-new_steps = """    // Slightly faster sand physics: 10% extra simulation steps.
-    const sandSteps = this.tickCounter % 10 === 0 ? 3 : 2;
-    for (let i = 0; i < sandSteps; i++) {
-      this.sand.update(topRowBoxes, (box) => {"""
-if new_steps not in game:
-    if game.count(old_steps) != 1:
-        raise SystemExit("sand-physics: expected the original two-step sand update loop")
-    game = game.replace(old_steps, new_steps, 1)
-if new_steps not in game:
-    raise SystemExit("sand-physics: faster update loop was not installed")
-
 # A box must collect every grain assigned to it. The old 95% threshold
 # removed boxes while leaving same-color grains stranded in the playfield.
 game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
@@ -107,8 +89,6 @@ stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1
 if random_dir in sand:
     sand = sand.replace(random_dir, stable_dir, 1)
 
-if "const sandSteps = this.tickCounter % 10 === 0 ? 3 : 2;" not in game:
-    raise SystemExit("check failed: sand physics must use the gentle 10% speed increase")
 if "Only this" not in sand or "const yStart = rows - bandDepth;" not in sand or "const code = SAND_KEYS.indexOf(color);" not in sand or "if (grid[i] === code)" not in sand:
     raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
