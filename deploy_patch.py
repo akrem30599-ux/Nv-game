@@ -10,18 +10,17 @@ game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
 # Force exact-capacity completion (support any older threshold value).
-game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
+game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 0.95;", game, count=1)
 if n != 1 and "const SNAP_AT = 1.0;" not in game:
     raise SystemExit("full-box-fill: SNAP_AT declaration not found")
 
-# Prevent completeBox from finishing a partially filled box.
-game, n = re.subn(
-    r"(completeBox\(box\)\s*\{\s*)if\s*\(box\.popping\)\s*return;",
-    r"\1if (box.popping || box.fill < box.capacity) return;",
+# Keep the game's original SNAP_AT completion threshold; do not require
+# exact capacity, which can leave boxes stuck at a displayed 99%.
+game = re.sub(
+    r"completeBox\(box\)(\s*\{\s*)if\s*\(box\.popping\s*\|\|\s*box\.fill\s*<\s*box\.capacity\)\s*return;",
+    r"completeBox(box)\1if (box.popping) return;",
     game, count=1
 )
-if n != 1 and "box.fill < box.capacity" not in game:
-    raise SystemExit("complete-only-when-full: function guard not found")
 
 # Remove any remaining global color vacuum at completion; no upper-row grains
 # should disappear to make a box complete.
@@ -79,8 +78,8 @@ if "const y = this.rows - 1;" not in sand or "const base = y * this.cols + col *
     raise SystemExit("check failed: drain not floor-row restricted")
 if "this.sand.removeColorGrains(box.color" in game:
     raise SystemExit("check failed: vacuum still present")
-if "box.fill < box.capacity" not in game:
-    raise SystemExit("check failed: full-capacity completion guard missing")
+if "box.fill < box.capacity" in game:
+    raise SystemExit("check failed: strict full-capacity guard remains")
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
