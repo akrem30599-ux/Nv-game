@@ -9,13 +9,13 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
-# Keep the intended near-full completion threshold so rounded 99% boxes can finish.
-game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 0.95;", game, count=1)
-if not re.search(r"const SNAP_AT = 0\.95;", game):
-    raise SystemExit("box-completion: SNAP_AT must be set to 0.95")
+# A box must collect every grain assigned to it. The old 95% threshold
+# removed boxes while leaving same-color grains stranded in the playfield.
+game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
+if not re.search(r"const SNAP_AT = 1\.0;", game):
+    raise SystemExit("box-completion: SNAP_AT must be set to 1.0")
 
-# Keep the game's original SNAP_AT completion threshold; do not require
-# exact capacity, which can leave boxes stuck at a displayed 99%.
+# Require exact capacity now that each level allocates every grain to a box.
 game = re.sub(
     r"completeBox\(box\)(\s*\{\s*)if\s*\(box\.popping\s*\|\|\s*box\.fill\s*<\s*box\.capacity\)\s*return;",
     r"completeBox(box)\1if (box.popping) return;",
@@ -93,8 +93,8 @@ if "Only this" not in sand or "const yStart = rows - bandDepth;" not in sand or 
     raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
     raise SystemExit("check failed: vacuum still present")
-if "box.fill < box.capacity" in game:
-    raise SystemExit("check failed: strict full-capacity guard remains")
+if not re.search(r"const SNAP_AT = 1\.0;", game):
+    raise SystemExit("check failed: boxes must collect 100% of assigned grains")
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
