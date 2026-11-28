@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
-const source = fs.readFileSync('sand.js', 'utf8');
+const sourcePath = process.argv[2] || 'sand.js';
+const source = fs.readFileSync(sourcePath, 'utf8');
 const context = { Uint8Array, Math: Object.create(Math) };
 vm.createContext(context);
 vm.runInContext(source + '\nthis.SandSimulation = SandSimulation;', context);
