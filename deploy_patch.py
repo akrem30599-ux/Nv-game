@@ -48,14 +48,17 @@ if drain_start < 0 or drain_end < 0:
 new_drain = """  // Collect matching grains from the floor row only.
   drain(col, color, limit, onGrain) {
     const code = SAND_KEYS.indexOf(color);
-    if (code <= 0 || limit <= 0 || col < 0 || col >= 4) return 0;
+    if (code <= 0 || !Number.isInteger(col) || col < 0 || col >= 4 || limit <= 0) return 0;
     const width = this.cols / 4;
+    const maxTaken = Math.floor(limit);
+    if (!Number.isFinite(width) || width <= 0 || maxTaken <= 0) return 0;
     const y = this.rows - 1;
     const base = y * this.cols + col * width;
     const start = Math.random() * width | 0;
     let taken = 0;
-    for (let n = 0; n < width && taken < limit; n++) {
-      const x = (start + n * 7) % width;
+    for (let n = 0; n < width && taken < maxTaken; n++) {
+      // Sequential wrap guarantees every floor cell is visited, regardless of width.
+      const x = (start + n) % width;
       const i = base + x;
       if (this.grid[i] !== code) continue;
       this.grid[i] = 0;
@@ -83,4 +86,4 @@ if "box.fill < box.capacity" in game:
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Validated: floor-row-only drain, no vacuum, exact box capacity.")
+print("Validated: floor-row-only drain visits every cell, no vacuum, 95% box threshold.")
