@@ -41,10 +41,7 @@ jobs:
           node --check _site/game.js
           node --check _site/sand.js
           node --check _site/levels.js
-          cp tests/sand-drain.test.cjs _site/sand-drain.test.cjs
-          cd _site
-          node sand-drain.test.cjs
-          cd ..
+          node tests/sand-drain.test.cjs _site/sand.js
           sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" _site/index.html
           touch _site/.nojekyll
           echo "Publishing patched game files from $GAME_ZIP"
