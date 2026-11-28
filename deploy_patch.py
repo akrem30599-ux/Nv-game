@@ -36,6 +36,49 @@ if drain_replacement not in game:
 if "this.physicsTick = (this.physicsTick || 0) + 1;" not in game or "const sandSteps = SAND_SUBSTEPS + (this.physicsTick % 3 === 0 ? 1 : 0);" not in game or "const drainRate = DRAIN_PER_COL + (this.physicsTick % 2 === 0 ? 1 : 0);" not in game:
     raise SystemExit("physics-tuning: gentle gravity and intake adjustments were not installed")
 
+# Puzzle solvability: distribute each color exactly and reject unmatched boxes.
+capacity_old = """    // توزيع الحبيبات بحيث يساوي مجموع السعات كمية الرمل تماماً
+    for (const color of Object.keys(counts)) {
+      const same = this.boxes.filter(b => b.color === color);
+      const area = same.reduce((s, b) => s + b.gw * b.gh, 0);
+      let left = counts[color];
+      same.forEach((b, i) => {
+        b.capacity = i === same.length - 1 ? left : Math.round(counts[color] * b.gw * b.gh / area);
+        left -= b.capacity;
+      });
+    }"""
+capacity_new = """    // Puzzle invariant: every sand color has matching boxes and exact total capacity.
+    const sandColors = Object.keys(counts).filter(color => counts[color] > 0);
+    const boxColors = [...new Set(this.boxes.map(box => box.color))];
+    for (const color of sandColors) {
+      const same = this.boxes.filter(box => box.color === color);
+      if (!same.length) throw new Error('Puzzle level ' + lvl.id + ': no matching box for ' + color);
+      if (same.length > counts[color]) throw new Error('Puzzle level ' + lvl.id + ': too many boxes for ' + color);
+      const totalArea = same.reduce((sum, box) => sum + box.gw * box.gh, 0);
+      let assigned = 0;
+      const shares = same.map(box => {
+        const exact = counts[color] * (box.gw * box.gh) / totalArea;
+        const base = Math.floor(exact);
+        box.capacity = base;
+        assigned += base;
+        return { box, remainder: exact - base };
+      });
+      shares.sort((a, b) => b.remainder - a.remainder);
+      for (let i = 0; i < counts[color] - assigned; i++) shares[i].box.capacity++;
+      const totalCapacity = same.reduce((sum, box) => sum + box.capacity, 0);
+      if (totalCapacity !== counts[color] || same.some(box => box.capacity <= 0)) {
+        throw new Error('Puzzle level ' + lvl.id + ': invalid capacity balance for ' + color);
+      }
+    }
+    for (const color of boxColors) {
+      if (!counts[color]) throw new Error('Puzzle level ' + lvl.id + ': box has no matching sand: ' + color);
+    }"""
+if capacity_new not in game:
+    if game.count(capacity_old) != 1:
+        raise SystemExit("puzzle-solvability: could not locate unique box-capacity allocation")
+    game = game.replace(capacity_old, capacity_new, 1)
+if "Puzzle invariant: every sand color" not in game or "const totalCapacity = same.reduce" not in game:
+    raise SystemExit("puzzle-solvability: exact matching box capacity validation missing")
 # A box must collect every grain assigned to it. The old 95% threshold
 # removed boxes while leaving same-color grains stranded in the playfield.
 game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
