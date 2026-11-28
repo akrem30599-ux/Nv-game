@@ -21,7 +21,7 @@ new_steps = """    // Slightly faster sand physics: 10% extra simulation steps.
     for (let i = 0; i < sandSteps; i++) {
       this.sand.update(topRowBoxes, (box) => {"""
 if new_steps not in game:
-    if game.count(old_steps) !== 1:
+    if game.count(old_steps) != 1:
         raise SystemExit("sand-physics: expected the original two-step sand update loop")
     game = game.replace(old_steps, new_steps, 1)
 if new_steps not in game:
