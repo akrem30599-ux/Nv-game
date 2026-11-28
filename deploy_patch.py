@@ -45,10 +45,10 @@ drain_start = sand.find("  drain(col, color, limit, onGrain) {")
 drain_end = sand.find("\n  removeColorGrains(", drain_start)
 if drain_start < 0 or drain_end < 0:
     raise SystemExit("floor-row-drain: method boundaries not found")
-new_drain = """  // Collect matching grains exposed on the surface of the lower settled sand band.
-  // Do not require the bottom-most grain in a column to match: that can permanently
-  // block every matching grain above it. A grain is reachable only if the cell
-  // immediately above it is empty, so buried grains remain untouched.
+new_drain = """  // Drain only the lowest occupied grain in each sand column.
+  // Removing it opens space underneath; the grains above then fall naturally.
+  // If the bottom grain is another color, do not reach through it to vacuum
+  // matching grains buried higher in the pile.
   drain(col, color, limit, onGrain) {
     if (!Number.isInteger(col) || col < 0 || col >= 4 || !Number.isFinite(limit) || limit <= 0) return 0;
     const cols = this.cols, rows = this.rows, grid = this.grid;
@@ -66,15 +66,17 @@ new_drain = """  // Collect matching grains exposed on the surface of the lower 
     let taken = 0;
     for (let n = 0; n < xEnd - xStart && taken < maxTaken; n++) {
       const x = xStart + ((start + n) % (xEnd - xStart));
-      // Scan the lower settled band from the floor upward. Only remove a
-      // matching grain with free space above it (an exposed surface grain).
-      for (let y = rows - 1; y >= yStart && taken < maxTaken; y--) {
+      // Find the first occupied grain from the floor upward. Only this
+      // bottom grain can enter the box; never remove a buried grain.
+      for (let y = rows - 1; y >= yStart; y--) {
         const i = y * cols + x;
-        if (grid[i] !== code) continue;
-        if (y > 0 && grid[i - cols] !== 0) continue;
-        grid[i] = 0;
-        taken++;
-        if (onGrain) onGrain(x);
+        if (grid[i] === 0) continue;
+        if (grid[i] === code) {
+          grid[i] = 0;
+          taken++;
+          if (onGrain) onGrain(x);
+        }
+        break;
       }
     }
     return taken;
@@ -87,7 +89,7 @@ stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1
 if random_dir in sand:
     sand = sand.replace(random_dir, stable_dir, 1)
 
-if "surface grain" not in sand or "const yStart = rows - bandDepth;" not in sand or "grid[i - cols] !== 0" not in sand or "const code = SAND_KEYS.indexOf(color);" not in sand:
+if "Only this" not in sand or "const yStart = rows - bandDepth;" not in sand or "const code = SAND_KEYS.indexOf(color);" not in sand or "if (grid[i] === code)" not in sand:
     raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
     raise SystemExit("check failed: vacuum still present")
@@ -96,4 +98,4 @@ if "box.fill < box.capacity" in game:
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Validated: flat Uint8Array drain collects matching surface grains only within the lower 16-row band; buried grains and upper pile remain untouched.")
+print("Validated: flat Uint8Array drain collects only matching bottom-most grains within the lower 16-row band; buried grains and upper pile remain untouched.")
