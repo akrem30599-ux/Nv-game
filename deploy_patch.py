@@ -9,6 +9,33 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
+# Gentle physics tuning: about 11% more gravity simulation steps and 10%
+# faster box intake. This does not change player paths, colors, lanes, or
+# the bottom-most-grain collection rule, so puzzle decisions remain essential.
+tick_marker = "    if (this.isGameOver) return;\n    this.comboTimer = Math.max(0, this.comboTimer - STEP);"
+tick_replacement = "    if (this.isGameOver) return;\n    this.physicsTick = (this.physicsTick || 0) + 1;\n    this.comboTimer = Math.max(0, this.comboTimer - STEP);"
+if tick_replacement not in game:
+    if game.count(tick_marker) != 1:
+        raise SystemExit("physics-tuning: could not locate the unique game step tick")
+    game = game.replace(tick_marker, tick_replacement, 1)
+
+loop_marker = "    for (let n = 0; n < SAND_SUBSTEPS; n++) {"
+loop_replacement = "    const sandSteps = SAND_SUBSTEPS + (this.physicsTick % 3 === 0 ? 1 : 0);\n    for (let n = 0; n < sandSteps; n++) {"
+if loop_replacement not in game:
+    if game.count(loop_marker) != 1:
+        raise SystemExit("physics-tuning: could not locate the unique sand substep loop")
+    game = game.replace(loop_marker, loop_replacement, 1)
+
+drain_marker = "        for (let col = b.gx; col < b.gx + b.gw && b.fill < b.capacity; col++) {\n          b.fill += this.sand.drain(col, b.color, Math.min(DRAIN_PER_COL, b.capacity - b.fill), gx => {"
+drain_replacement = "        const drainRate = DRAIN_PER_COL + (this.physicsTick % 2 === 0 ? 1 : 0);\n        for (let col = b.gx; col < b.gx + b.gw && b.fill < b.capacity; col++) {\n          b.fill += this.sand.drain(col, b.color, Math.min(drainRate, b.capacity - b.fill), gx => {"
+if drain_replacement not in game:
+    if game.count(drain_marker) != 1:
+        raise SystemExit("physics-tuning: could not locate the unique box drain loop")
+    game = game.replace(drain_marker, drain_replacement, 1)
+
+if "this.physicsTick = (this.physicsTick || 0) + 1;" not in game or "const sandSteps = SAND_SUBSTEPS + (this.physicsTick % 3 === 0 ? 1 : 0);" not in game or "const drainRate = DRAIN_PER_COL + (this.physicsTick % 2 === 0 ? 1 : 0);" not in game:
+    raise SystemExit("physics-tuning: gentle gravity and intake adjustments were not installed")
+
 # A box must collect every grain assigned to it. The old 95% threshold
 # removed boxes while leaving same-color grains stranded in the playfield.
 game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
