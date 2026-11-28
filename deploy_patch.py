@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Apply small, source-checked Sandomino deployment fixes to extracted files."""
+"""Apply validated floor-row-only sand behavior to extracted Sandomino files."""
 from pathlib import Path
+import re
 import sys
 
 game_path = Path(sys.argv[1] if len(sys.argv) > 1 else "_site/game.js")
@@ -8,40 +9,43 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
-def replace_once(source, old, new, label):
-    count = source.count(old)
-    if count == 0 and new in source:
-        return source
-    if count != 1:
-        raise SystemExit(f"{label}: expected exactly one source match, got {count}")
-    return source.replace(old, new, 1)
+# Force exact-capacity completion (support any older threshold value).
+game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
+if n != 1 and "const SNAP_AT = 1.0;" not in game:
+    raise SystemExit("full-box-fill: SNAP_AT declaration not found")
 
-# Do not auto-complete at 95% and vacuum the remaining grains from upper rows.
-game = replace_once(game, "const SNAP_AT = 0.95;", "const SNAP_AT = 1.0;", "full-box-fill")
-game = replace_once(
-    game,
-    "  completeBox(box) {\n    if (box.popping) return;",
-    "  completeBox(box) {\n    if (box.popping || box.fill < box.capacity) return;",
-    "complete-only-when-full",
+# Prevent completeBox from finishing a partially filled box.
+game, n = re.subn(
+    r"(completeBox\(box\)\s*\{\s*)if\s*\(box\.popping\)\s*return;",
+    r"\1if (box.popping || box.fill < box.capacity) return;",
+    game, count=1
 )
-old_vacuum = """    // شفط الحبيبات المتبقية من حصة هذا الصندوق مع تطايرها نحوه
-    const rest = this.sand.removeColorGrains(box.color, box.capacity - box.fill);
-    const sx = this.sandArea.w / this.sand.cols, sy = this.sandArea.h / this.sand.rows;
-    rest.filter((_, i) => i % Math.ceil(rest.length / 60) === 0).forEach(g => {
-      const x = this.sandArea.x + g.x * sx, y = this.sandArea.y + g.y * sy;
-      this.particles.push({ x, y, vx: (cx - x) / 22, vy: (cy - y) / 22, g: 0, size: 3.5, color: COLORS[box.color].light, life: 22 });
-    });
-    box.fill = box.capacity;"""
-new_vacuum = """    // No vacuum: grains are collected only by the floor-row drain.
-    // The box reaches this function only after its exact capacity is filled.
-    box.fill = box.capacity;"""
-game = replace_once(game, old_vacuum, new_vacuum, "remove-box-vacuum")
+if n != 1 and "box.fill < box.capacity" not in game:
+    raise SystemExit("complete-only-when-full: function guard not found")
 
-# The drain may collect matching grains only from the bottom-most row.
+# Remove any remaining global color vacuum at completion; no upper-row grains
+# should disappear to make a box complete.
+vacuum_at = game.find("this.sand.removeColorGrains(box.color")
+if vacuum_at >= 0:
+    line_start = game.rfind("\n", 0, vacuum_at) + 1
+    fill_at = game.find("box.fill = box.capacity;", vacuum_at)
+    if fill_at < 0:
+        raise SystemExit("remove-box-vacuum: capacity assignment not found")
+    fill_line_end = game.find("\n", fill_at)
+    if fill_line_end < 0:
+        fill_line_end = len(game)
+    # Keep/update the explanatory comment immediately before the replaced block.
+    comment_start = game.rfind("\n", 0, line_start - 1) + 1
+    prefix = game[:comment_start]
+    game = prefix + "    // No vacuum: the box completes only after floor-row grains fill it.\n    box.fill = box.capacity;" + game[fill_line_end:]
+if "this.sand.removeColorGrains(box.color" in game:
+    raise SystemExit("remove-box-vacuum: call remains")
+
+# Replace drain with a floor-row-only collector, retaining column accounting.
 drain_start = sand.find("  drain(col, color, limit, onGrain) {")
-drain_end = sand.find("\n  // يزيل حبيبات من لون", drain_start)
+drain_end = sand.find("\n  removeColorGrains(", drain_start)
 if drain_start < 0 or drain_end < 0:
-    raise SystemExit("floor-row-drain: drain method boundaries not found")
+    raise SystemExit("floor-row-drain: method boundaries not found")
 new_drain = """  // Collect matching grains from the floor row only.
   drain(col, color, limit, onGrain) {
     const code = SAND_KEYS.indexOf(color);
@@ -65,18 +69,19 @@ new_drain = """  // Collect matching grains from the floor row only.
 """
 sand = sand[:drain_start] + new_drain + sand[drain_end:]
 
-# Alternate diagonal preference deterministically to reduce grain jitter.
-old_dir = "        const dir = Math.random() < 0.5 ? -1 : 1;"
-new_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1 : 1;"
-sand = replace_once(sand, old_dir, new_dir, "stable-diagonal-flow")
+# Stable alternating diagonal preference when the source uses random direction.
+random_dir = "        const dir = Math.random() < 0.5 ? -1 : 1;"
+stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1 : 1;"
+if random_dir in sand:
+    sand = sand.replace(random_dir, stable_dir, 1)
 
-if "const SNAP_AT = 1.0;" not in game:
-    raise SystemExit("check failed: boxes must require 100% fill")
-if "removeColorGrains(box.color" in game:
-    raise SystemExit("check failed: box completion still vacuums grains")
 if "const y = this.rows - 1;" not in sand or "const base = y * this.cols + col * width;" not in sand:
-    raise SystemExit("check failed: drain is not restricted to floor row")
+    raise SystemExit("check failed: drain not floor-row restricted")
+if "this.sand.removeColorGrains(box.color" in game:
+    raise SystemExit("check failed: vacuum still present")
+if "box.fill < box.capacity" not in game:
+    raise SystemExit("check failed: full-capacity completion guard missing")
 
 game_path.write_text(game, encoding="utf-8")
 sand_path.write_text(sand, encoding="utf-8")
-print("Deployment patch passed: floor-row-only drain, no vacuum, exact box fill, stable diagonal flow.")
+print("Validated: floor-row-only drain, no vacuum, exact box capacity.")
