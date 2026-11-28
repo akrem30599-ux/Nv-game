@@ -9,6 +9,19 @@ sand_path = Path(sys.argv[2] if len(sys.argv) > 2 else "_site/sand.js")
 game = game_path.read_text(encoding="utf-8")
 sand = sand_path.read_text(encoding="utf-8")
 
+# Slightly increase the physics cadence without making the puzzle solve itself.
+# The normal 30 Hz sand step gets one extra step every ten game ticks (36 Hz,
+# about 20% faster). This improves falling and box collection responsiveness
+# while keeping player-drawn routes and color/lane constraints decisive.
+old_cadence = "if (this.tickCounter % 2 === 0) {";
+new_cadence = "if (this.tickCounter % 2 === 0 || this.tickCounter % 10 === 1) {";
+if new_cadence not in game:
+    if game.count(old_cadence) != 1:
+        raise SystemExit("sand-cadence: expected exactly one normal 30 Hz update gate")
+    game = game.replace(old_cadence, new_cadence, 1)
+if new_cadence not in game:
+    raise SystemExit("sand-cadence: faster physics gate was not installed")
+
 # A box must collect every grain assigned to it. The old 95% threshold
 # removed boxes while leaving same-color grains stranded in the playfield.
 game, n = re.subn(r"const SNAP_AT = [0-9.]+;", "const SNAP_AT = 1.0;", game, count=1)
@@ -89,6 +102,8 @@ stable_dir = "        const dir = ((x + y + (this.flip ? 1 : 0)) % 2) === 0 ? -1
 if random_dir in sand:
     sand = sand.replace(random_dir, stable_dir, 1)
 
+if "this.tickCounter % 2 === 0 || this.tickCounter % 10 === 1" not in game:
+    raise SystemExit("check failed: sand physics cadence must be 36 Hz")
 if "Only this" not in sand or "const yStart = rows - bandDepth;" not in sand or "const code = SAND_KEYS.indexOf(color);" not in sand or "if (grid[i] === code)" not in sand:
     raise SystemExit("check failed: drain must stay within the lower settled band")
 if "this.sand.removeColorGrains(box.color" in game:
