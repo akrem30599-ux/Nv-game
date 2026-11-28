@@ -37,12 +37,10 @@ jobs:
           cp _unpacked/game.js _site/
           cp _unpacked/sand.js _site/
           cp _unpacked/levels.js _site/
-          cp enhancements.js _site/
-          python3 patch_game.py _site/game.js
+          python3 deploy_patch.py _site/game.js _site/sand.js
           node --check _site/game.js
           node --check _site/sand.js
           node --check _site/levels.js
-          node --check _site/enhancements.js
           sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/g" _site/index.html
           touch _site/.nojekyll
           echo "Publishing patched game files from $GAME_ZIP"
