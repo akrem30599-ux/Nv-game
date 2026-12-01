@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f6efe3"><title>Sandomino — Color Path</title>
+<style>
+:root{--ink:#263238;--muted:#7c8585;--paper:#f6efe3;--card:#fffdf8;--line:#e8dece;--green:#6d9e75;--shadow:0 12px 30px #49351b18}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#fff 0,#f6efe3 55%,#eee3d2 100%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100dvh;display:flex;justify-content:center}
+.app{width:min(100%,520px);padding:16px 15px 28px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#8dc59a,#4e8a68);display:grid;place-items:center;color:white;font-size:24px;box-shadow:0 5px 0 #3d7053}.brand h1{font-size:20px;margin:0;font-weight:900}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:700}.iconbtn{border:1px solid var(--line);background:#fffaf2;border-radius:13px;width:42px;height:42px;font-size:19px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{background:#fffaf2;border:1px solid var(--line);border-radius:14px;padding:9px 11px;text-align:center}.stat small{display:block;color:var(--muted);font-size:10px;font-weight:800}.stat strong{font-size:17px}
+.goal-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px 14px;box-shadow:var(--shadow)}.goal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.goal-head b{font-size:13px}.goal-head span{font-size:11px;color:var(--muted)}.cups{display:flex;justify-content:center;gap:13px;direction:ltr}.cup-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}.cup{width:42px;height:46px;border:3px solid var(--cup);border-top:0;border-radius:5px 5px 13px 13px;position:relative;background:color-mix(in srgb,var(--cup) 12%,white);overflow:hidden;box-shadow:inset 0 -5px 0 color-mix(in srgb,var(--cup) 10%,white)}.cup:before{content:"";position:absolute;top:0;left:-4px;right:-4px;height:5px;border-radius:5px;background:var(--cup)}.cup .liquid{position:absolute;bottom:0;left:0;right:0;height:0;background:var(--cup);opacity:.85;transition:height .25s}.cup.done .liquid{height:100%}.cup-label{font-size:10px;color:var(--muted);font-weight:800}
+.board-card{background:#fffaf2;border:1px solid var(--line);border-radius:23px;padding:13px;box-shadow:var(--shadow)}.board-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.board-top b{font-size:13px}.board-top span{font-size:11px;color:var(--muted)}.board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;direction:ltr;touch-action:none;user-select:none}.cell{aspect-ratio:1;border-radius:11px;background:#f0e7d9;box-shadow:inset 0 2px 3px #6c513018;position:relative;display:grid;place-items:center}.cell.wall{background:linear-gradient(145deg,#9d9487,#776e63);box-shadow:inset 0 2px 2px #ffffff55,inset 0 -3px 0 #554d45}.cell.exit{background:#e6f0e5;border:2px dashed #91b397}.ball{width:76%;height:76%;border-radius:50%;position:relative;z-index:2;box-shadow:inset -5px -6px 8px #0002,inset 4px 4px 7px #ffffffa8,0 4px 5px #0002;cursor:grab;touch-action:none}.ball:after{content:"";position:absolute;left:20%;top:14%;width:27%;height:16%;border-radius:50%;background:#ffffff9c;transform:rotate(-30deg)}.ball.dragging{transform:scale(1.13);filter:drop-shadow(0 8px 5px #0003);z-index:10}.ball.red{background:radial-gradient(circle at 32% 25%,#ffb1a3,#ee6255 58%,#ba3735)}.ball.blue{background:radial-gradient(circle at 32% 25%,#a9d9ff,#579ee0 58%,#2868ad)}.ball.yellow{background:radial-gradient(circle at 32% 25%,#fff0a1,#f4bd42 58%,#c7891c)}.ball.green{background:radial-gradient(circle at 32% 25%,#c5f0bd,#75bd76 58%,#42864e)}.instruction{background:#edf4e9;border:1px solid #d7e5d1;color:#4f7454;border-radius:14px;padding:10px 12px;font-size:12px;font-weight:700;line-height:1.6;display:flex;gap:8px;align-items:center}.actions{display:flex;gap:9px}.action{flex:1;border:0;border-radius:14px;padding:13px;font:800 13px system-ui;cursor:pointer}.primary{background:linear-gradient(180deg,#82b88a,#61996d);color:white;box-shadow:0 4px 0 #477a53}.secondary{background:#fffaf2;border:1px solid var(--line);color:#5e625e}.message{min-height:22px;text-align:center;font-size:12px;color:#718073;font-weight:800}
+.overlay{position:fixed;inset:0;background:#17231f88;display:none;place-items:center;padding:22px;z-index:30}.overlay.show{display:grid}.modal{width:min(100%,340px);background:#fffaf2;border-radius:23px;padding:24px;text-align:center;box-shadow:0 20px 60px #0003}.modal .emoji{font-size:46px}.modal h2{margin:8px 0}.modal p{color:var(--muted);font-size:13px;line-height:1.6}.modal button{width:100%;margin-top:10px}
+@media(min-width:460px){.app{padding-top:24px}.board{gap:7px}.cell{border-radius:13px}}
+</style></head>
+<body><main class="app">
+<header><div class="brand"><div class="logo">●</div><div><h1>SANDOMINO</h1><small>ألغاز المسارات والألوان</small></div></div><button class="iconbtn" id="sound" aria-label="الصوت">♫</button></header>
+<section class="stats"><div class="stat"><small>المرحلة</small><strong id="levelNo">1 / 10</strong></div><div class="stat"><small>الحركات</small><strong id="moves">0</strong></div><div class="stat"><small>الكرات المتبقية</small><strong id="left">3</strong></div></section>
+<section class="goal-card"><div class="goal-head"><b>🎯 أوصل كل كرة إلى الوعاء المطابق</b><span id="goalCount">0 / 3</span></div><div class="cups" id="cups"></div></section>
+<section class="board-card"><div class="board-top"><b>مساحة اللغز</b><span>اسحب الكرة عبر الممرات</span></div><div class="board" id="board"></div></section>
+<div class="instruction"><span>💡</span><span>المس الكرة واسحبها خطوة بخطوة. لا يمكنك عبور الحواجز أو المرور فوق كرة أخرى. أوصلها إلى بوابة لونها مطابق أعلى اللوحة.</span></div>
+<div class="message" id="message" aria-live="polite">ابدأ بتحريك أي كرة نحو بوابتها.</div>
+<div class="actions"><button class="action secondary" id="restart">↻ إعادة المرحلة</button><button class="action primary" id="next" disabled>المرحلة التالية ←</button></div>
+</main>
+<div class="overlay" id="overlay"><div class="modal"><div class="emoji">🏆</div><h2>أحسنت!</h2><p>أوصلت جميع الكرات إلى أوعيتها الصحيحة.</p><button class="action primary" id="continue">تابع</button></div></div>
+<script>
+(()=>{
+'use strict';
+const W=7,H=7, COLORS=['red','blue','yellow','green'];
+const names={red:'أحمر',blue:'أزرق',yellow:'أصفر',green:'أخضر'};
+const levels=[
+ {balls:[['red',3,5],['blue',1,5],['yellow',5,5]],walls:[[0,2],[2,2],[4,2],[6,2],[2,4],[4,4]],gates:[1,3,5]},
+ {balls:[['red',1,5],['blue',3,5],['yellow',5,5]],walls:[[2,1],[4,1],[1,3],[3,3],[5,3],[2,5]],gates:[1,3,5]},
+ {balls:[['red',0,6],['blue',3,6],['yellow',6,6]],walls:[[1,1],[3,1],[5,1],[1,3],[2,3],[4,3],[5,3]],gates:[0,3,6]},
+ {balls:[['red',1,6],['blue',3,6],['yellow',5,6]],walls:[[0,2],[2,2],[4,2],[6,2],[1,4],[3,4],[5,4]],gates:[1,3,5]},
+ {balls:[['red',0,5],['blue',3,5],['yellow',6,5]],walls:[[1,1],[2,1],[4,1],[5,1],[1,3],[3,3],[5,3]],gates:[0,3,6]},
+ {balls:[['red',1,6],['blue',3,6],['yellow',5,6]],walls:[[0,1],[2,1],[4,1],[6,1],[1,3],[3,3],[5,3],[2,5],[4,5]],gates:[1,3,5]},
+ {balls:[['red',0,6],['blue',3,6],['yellow',6,6]],walls:[[2,1],[4,1],[1,2],[5,2],[2,4],[4,4]],gates:[0,3,6]},
+ {balls:[['red',1,6],['blue',3,6],['yellow',5,6]],walls:[[0,2],[2,2],[4,2],[6,2],[1,4],[2,4],[4,4],[5,4]],gates:[1,3,5]},
+ {balls:[['red',0,6],['blue',3,6],['yellow',6,6]],walls:[[1,1],[3,1],[5,1],[1,3],[2,3],[4,3],[5,3],[3,5]],gates:[0,3,6]},
+ {balls:[['red',1,6],['blue',3,6],['yellow',5,6]],walls:[[0,1],[2,1],[4,1],[6,1],[1,3],[3,3],[5,3],[0,5],[6,5]],gates:[1,3,5]}
+];
+let level=0,moves=0,balls=[],walls=[],completed=new Set(),drag=null,sound=true;
+const $=id=>document.getElementById(id),board=$('board');
+const key=(x,y)=>y*W+x, inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
+function load(){
+ const data=levels[level];moves=0;completed.clear();walls=new Set(data.walls.map(p=>key(...p)));
+ balls=data.balls.map(([color,x,y],i)=>({id:i,color,x,y,done:false}));
+ $('levelNo').textContent=(level+1)+' / '+levels.length;$('moves').textContent='0';$('next').disabled=true;
+ $('message').textContent='ابدأ بتحريك أي كرة نحو بوابتها.';render();
+}
+function gateFor(color){return levels[level].gates[COLORS.indexOf(color)]}
+function occupied(x,y,id){return balls.some(b=>!b.done&&b.id!==id&&b.x===x&&b.y===y)}
+function render(){
+ board.innerHTML='';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const c=document.createElement('div');c.className='cell';c.dataset.x=x;c.dataset.y=y;
+  if(walls.has(key(x,y)))c.classList.add('wall');
+  if(y===0&&levels[level].gates.includes(x)){c.classList.add('exit');c.dataset.gate='1'}
+  const b=balls.find(v=>!v.done&&v.x===x&&v.y===y);
+  if(b){const el=document.createElement('div');el.className='ball '+b.color;el.dataset.id=b.id;c.append(el)}
+  board.append(c);
+ }
+ const cup=$('cups');cup.innerHTML='';
+ balls.forEach(b=>{const w=document.createElement('div');w.className='cup-wrap';w.innerHTML='<div class="cup '+(b.done?'done':'')+'" style="--cup:'+({red:'#e65e52',blue:'#4e99df',yellow:'#e8b23e',green:'#70ae70'}[b.color])+'"><div class="liquid"></div></div><span class="cup-label">'+names[b.color]+'</span>';cup.append(w)});
+ $('moves').textContent=moves;$('left').textContent=balls.filter(b=>!b.done).length;
+ $('goalCount').textContent=completed.size+' / '+balls.length;
+}
+function cellFromPoint(x,y){const el=document.elementFromPoint(x,y)?.closest('.cell');return el?{x:+el.dataset.x,y:+el.dataset.y}:null}
+function canStep(b,x,y){if(!inside(x,y)||walls.has(key(x,y))||occupied(x,y,b.id))return false;return Math.abs(b.x-x)+Math.abs(b.y-y)===1}
+function finishIfNeeded(b){
+ if(b.y===0&&b.x===gateFor(b.color)){b.done=true;completed.add(b.id);$('message').textContent='رائع! وصلت الكرة '+names[b.color]+' إلى وعائها.';if(completed.size===balls.length){$('message').textContent='اكتمل اللغز! كل الألوان في أماكنها الصحيحة.';$('next').disabled=false;setTimeout(()=>$('overlay').classList.add('show'),350)}return true}
+ if(b.y===0&&levels[level].gates.includes(b.x)&&b.x!==gateFor(b.color))$('message').textContent='هذه بوابة بلون مختلف. ابحث عن بوابة '+names[b.color]+'.';
+ return false;
+}
+function startDrag(e){
+ const el=e.target.closest('.ball');if(!el)return;const b=balls.find(v=>v.id===+el.dataset.id);if(!b||b.done)return;
+ e.preventDefault();drag={b,last:key(b.x,b.y),startX:e.clientX,startY:e.clientY};el.classList.add('dragging');el.setPointerCapture?.(e.pointerId);
+}
+function moveDrag(e){
+ if(!drag)return;e.preventDefault();const p=cellFromPoint(e.clientX,e.clientY);if(!p)return;
+ const b=drag.b;if(!canStep(b,p.x,p.y))return;
+ b.x=p.x;b.y=p.y;moves++;drag.last=key(b.x,b.y);
+ if(sound){/* sound hook reserved; game remains silent until enabled audio is available */}
+ finishIfNeeded(b);render();
+}
+function endDrag(){if(!drag)return;drag=null}
+board.addEventListener('pointerdown',startDrag);board.addEventListener('pointermove',moveDrag);board.addEventListener('pointerup',endDrag);board.addEventListener('pointercancel',endDrag);
+$('restart').onclick=()=>{$('overlay').classList.remove('show');load()};
+$('next').onclick=()=>{if(level<levels.length-1){level++;load()}};
+$('continue').onclick=()=>{$('overlay').classList.remove('show');if(level<levels.length-1){level++;load()}else{$('message').textContent='أكملت النسخة التجريبية من المراحل العشر!';$('next').disabled=true}};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♫':'♪';$('sound').setAttribute('aria-pressed',String(sound))};
+load();
+})();
+</script></body></html>
