@@ -76,7 +76,7 @@ function finishIfNeeded(b){
 }
 function startDrag(e){
  const el=e.target.closest('.ball');if(!el)return;const b=balls.find(v=>v.id===+el.dataset.id);if(!b||b.done)return;
- e.preventDefault();drag={b,last:key(b.x,b.y),startX:e.clientX,startY:e.clientY};el.classList.add('dragging');el.setPointerCapture?.(e.pointerId);
+ e.preventDefault();drag={b,last:key(b.x,b.y),startX:e.clientX,startY:e.clientY};board.setPointerCapture?.(e.pointerId);el.classList.add('dragging');
 }
 function moveDrag(e){
  if(!drag)return;e.preventDefault();const p=cellFromPoint(e.clientX,e.clientY);if(!p)return;
